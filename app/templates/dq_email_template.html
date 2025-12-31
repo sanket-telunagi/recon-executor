@@ -1,0 +1,119 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Transitional//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-transitional.dtd">
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>{{ subject }}</title>
+<style type="text/css">
+    /* CLIENT-SPECIFIC RESET */
+    body, table, td, a { -webkit-text-size-adjust: 100%; -ms-text-size-adjust: 100%; }
+    table, td { mso-table-lspace: 0pt; mso-table-rspace: 0pt; }
+    img { -ms-interpolation-mode: bicubic; border: 0; outline: none; text-decoration: none; }
+    table { border-collapse: collapse !important; }
+
+    /* GENERAL STYLES */
+    body { height: 100% !important; margin: 0 !important; padding: 0 !important; width: 100% !important; background-color: #FFFFFF; font-family: 'Segoe UI', Helvetica, Arial, sans-serif; color: #37352F; }
+    .font-sans { font-family: 'Segoe UI', Helvetica, Arial, sans-serif; }
+    .text-main { color: #37352F; }
+    .text-sub { color: #787774; }
+
+    /* RESPONSIVE STYLES */
+    @media screen and (max-width: 600px) {
+        .container { width: 100% !important; max-width: 100% !important; border: none !important; }
+        .mobile-padding { padding: 20px 15px !important; }
+        .table-wrapper { display: block !important; width: 100% !important; overflow-x: auto !important; -webkit-overflow-scrolling: touch !important; }
+    }
+</style>
+<!--[if mso]>
+<style type="text/css">
+.font-sans { font-family: 'Segoe UI', Helvetica, Arial, sans-serif !important; }
+table { border-collapse: collapse; mso-table-lspace:0pt; mso-table-rspace:0pt; }
+</style>
+<![endif]-->
+</head>
+<body style="margin: 0; padding: 0; background-color: #FFFFFF;">
+
+<!-- MACRO: STATUS BADGES (Updated for your data) -->
+{% macro render_cell(key, value) %}
+    {# Check if this column is a Status column #}
+    {% if 'STATUS' in key %}
+        {% if value == 'SUCCEEDED' %}
+            <span style="background-color: #EDF3EC; color: #2B593F; font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; font-weight: 600;">{{ value }}</span>
+        {% elif value == 'FAILED' or value == 'CRITICAL' %}
+            <span style="background-color: #FDEBEC; color: #BF360C; font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; font-weight: 600;">{{ value }}</span>
+        {% elif value == 'WARNING' %}
+            <span style="background-color: #FBF3DB; color: #9A6319; font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; font-weight: 600;">{{ value }}</span>
+        {% else %}
+            <span style="background-color: #F1F1EF; color: #37352F; font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap;">{{ value }}</span>
+        {% endif %}
+    {# formatting for specific columns #}
+    {% elif key == 'PERCENTAGE_DISCREPANCY' and value|float > 0 %}
+         <span style="color: #BF360C; font-weight: bold;">{{ value }}%</span>
+    {% else %}
+        {{ value }}
+    {% endif %}
+{% endmacro %}
+
+<table border="0" cellpadding="0" cellspacing="0" width="100%" style="background-color: #FFFFFF;">
+    <tr>
+        <td align="center" style="padding: 20px 0;">
+            <!--[if mso]>
+            <table align="center" border="0" cellspacing="0" cellpadding="0" width="700">
+            <tr><td align="center" valign="top">
+            <![endif]-->
+            <table class="container" border="0" cellpadding="0" cellspacing="0" width="700" style="width: 700px; max-width: 700px; background-color: #FFFFFF;">
+
+                <!-- ICON & TITLE -->
+                <tr>
+                    <td class="mobile-padding" align="left" valign="top" style="padding: 30px 40px 20px 40px;">
+                        <div style="font-size: 40px; margin-bottom: 10px;">📊</div>
+                        <h1 class="font-sans text-main" style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.5px;">{{ title }}</h1>
+                        <p class="font-sans text-sub" style="margin: 5px 0 0 0; font-size: 14px;">Execution Date: {{ execution_date }}</p>
+                    </td>
+                </tr>
+
+                <!-- TABLE CONTENT -->
+                <tr>
+                    <td class="mobile-padding" align="left" valign="top" style="padding: 0px 40px 40px 40px;">
+
+                        <div class="table-wrapper" style="width: 100%; margin-top: 10px;">
+                            <table border="0" cellpadding="0" cellspacing="0" width="100%" style="border-collapse: collapse; border: 1px solid #E9E9E7; min-width: 600px;">
+                                <thead>
+                                    <tr style="background-color: #F7F7F5;">
+                                        {% for col_key, col_name in display_columns.items() %}
+                                        <th class="font-sans text-sub" align="left" style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; padding: 12px 10px; border-bottom: 1px solid #E9E9E7; border-right: 1px solid #E9E9E7; white-space: nowrap;">
+                                            {{ col_name }}
+                                        </th>
+                                        {% endfor %}
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for row in data %}
+                                    <tr style="background-color: #FFFFFF;">
+                                        {% for col_key, col_name in display_columns.items() %}
+                                        <td class="font-sans text-main" style="font-size: 13px; padding: 10px 10px; border-bottom: 1px solid #E9E9E7; border-right: 1px solid #E9E9E7; vertical-align: top;">
+                                            {{ render_cell(col_key, row[col_key]) }}
+                                        </td>
+                                        {% endfor %}
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <!-- FOOTER -->
+                        <p class="font-sans text-sub" style="margin: 30px 0 0 0; font-size: 12px; border-top: 1px solid #E9E9E7; padding-top: 15px;">
+                            Generated automatically by Bill Quality Engine.<br>
+                            If you see discrepancies, please check the logs.
+                        </p>
+                    </td>
+                </tr>
+            </table>
+            <!--[if mso]>
+            </td></tr></table>
+            <![endif]-->
+        </td>
+    </tr>
+</table>
+</body>
+</html>
