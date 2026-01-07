@@ -11,11 +11,17 @@ if project_root not in sys.path:
 # -------------------------
 
 from app.database import mssql_connection
+from config.settings import VALID_ENVIRONMENTS, get_env_settings
 
 
-def get_table_profile_from_script(full_table_name):
+def get_table_profile_from_script(full_table_name, env_config=None):
     """
     Reads the advanced SQL profiler from a file and executes it.
+    
+    Args:
+        full_table_name: Table name in schema.table format (e.g., dbo.MyTable)
+        env_config: Optional environment configuration dictionary for database connection.
+                   If None, uses the current or default environment settings.
     """
     try:
         schema_name, table_name = full_table_name.split(".")
@@ -26,7 +32,7 @@ def get_table_profile_from_script(full_table_name):
         with open("get_table_profile.sql", "r") as f:
             sql_script = f.read()
         sql_script = sql_script.format(schema_name=schema_name, table_name=table_name)
-        with mssql_connection() as conn:
+        with mssql_connection(env_config) as conn:
             cursor = conn.cursor()
             cursor.execute(sql_script)
             profile_data = cursor.fetchall()
@@ -72,8 +78,42 @@ def main():
         default=1000,
         help="Optional: The default volume for each table (default: 1000).",
     )
+    parser.add_argument(
+        "-e",
+        "--env",
+        choices=VALID_ENVIRONMENTS,
+        help=f"Target environment: {', '.join(VALID_ENVIRONMENTS)}. Interactive prompt if not specified.",
+    )
 
     args = parser.parse_args()
+
+    # --- Environment Selection ---
+    if args.env:
+        selected_env = args.env
+    else:
+        # Interactive fallback
+        print("\nSelect target environment:")
+        for i, env in enumerate(VALID_ENVIRONMENTS, 1):
+            print(f"  {i}. {env}")
+        while True:
+            try:
+                choice = input("Enter number: ").strip()
+                choice_idx = int(choice) - 1
+                if 0 <= choice_idx < len(VALID_ENVIRONMENTS):
+                    selected_env = VALID_ENVIRONMENTS[choice_idx]
+                    break
+                else:
+                    print(f"Please enter a number between 1 and {len(VALID_ENVIRONMENTS)}")
+            except ValueError:
+                print("Invalid input. Please enter a number.")
+    
+    # Get environment configuration
+    try:
+        env_config = get_env_settings(selected_env)
+        print(f"Using environment: {selected_env}")
+    except ValueError as e:
+        print(f"ERROR: {e}")
+        sys.exit(1)
 
     recon_name = args.recon_name
     table_names = args.tables
@@ -104,7 +144,7 @@ def main():
 
     for table_name in table_names:
         print(f"  Profiling table: {table_name}")
-        profile_data = get_table_profile_from_script(table_name)
+        profile_data = get_table_profile_from_script(table_name, env_config)
 
         if not profile_data:
             print(f"  --> Skipping table {table_name} due to profiling error.")

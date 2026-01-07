@@ -1,0 +1,17 @@
+# Database
+pymssql>=2.2.0
+
+# Data Processing
+pandas>=1.5.0
+numpy>=1.21.0
+PyYAML>=6.0
+
+# Data Generation
+Faker>=18.0.0
+
+# Environment Configuration
+python-dotenv>=1.0.0
+
+# CLI Tab Completion
+argcomplete>=3.0.0
+

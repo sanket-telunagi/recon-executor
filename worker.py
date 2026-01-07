@@ -28,8 +28,14 @@ def process_single_job(job_path):
     with open(job_path, 'r') as f: job_data = json.load(f)
     run_id = job_data['run_id']
     recon_name = job_data['recon_name']
-
-    print(f"\n--- Starting Full Process for Job {run_id} ({recon_name}) ---")
+    
+    # Get environment from job data (default to PET1 for backwards compatibility)
+    env_name = job_data.get('environment', settings.DEFAULT_ENV)
+    
+    print(f"\n--- Starting Full Process for Job {run_id} ({recon_name}) on Environment: {env_name} ---")
+    
+    # Set the current environment for this job (affects all database connections in this process)
+    settings.set_current_environment(env_name)
 
     try:
         config_path = f'config/recons/{recon_name}.yaml'
@@ -56,24 +62,24 @@ def process_single_job(job_path):
         recon_result = result_fetcher.fetcher(config, run_id)
 
         end_time = time.time()
-        print(f"--- Job {run_id} Completed Successfully ---")
+        print(f"--- Job {run_id} Completed Successfully on {env_name} ---")
 
         # ================= #
         # notify the result #
         # ================= #
-        result_notifier.notify(recon_result)
+        result_notifier.notify(recon_result, environment=env_name)
 
-        run_results = { "recon_name": recon_name, "run_id": run_id, "status": "✅ SUCCESS", "duration_sec": int(end_time - start_time), "details": "Completed successfully" }
+        run_results = { "recon_name": recon_name, "run_id": run_id, "environment": env_name, "status": "✅ SUCCESS", "duration_sec": int(end_time - start_time), "details": "Completed successfully" }
 
         return (run_results, recon_result)
 
     except Exception as e:
         end_time = time.time()
         error_message = str(e)
-        print(f"!!! ERROR Processing Job {run_id}: {error_message} !!!")
+        print(f"!!! ERROR Processing Job {run_id} on {env_name}: {error_message} !!!")
         update_job_file(job_path, 'failed', {'error_message': error_message})
         shutil.move(job_path, os.path.join(settings.FAILED_DIR, os.path.basename(job_path)))
-        run_results = { "recon_name": recon_name, "run_id": run_id, "status": "❌ FAILED", "duration_sec": int(end_time - start_time), "details": error_message.splitlines()[0] }
+        run_results = { "recon_name": recon_name, "run_id": run_id, "environment": env_name, "status": "❌ FAILED", "duration_sec": int(end_time - start_time), "details": error_message.splitlines()[0] }
         # run results and curr_results for result query
         return (run_results, [])
 
@@ -120,8 +126,10 @@ if __name__ == "__main__":
 
     # notify the results
     recon_results = [recon_result[0] for r, recon_result in job_results if recon_result ]
+    # Get environment from job summary (use first job's environment for batch notification)
+    batch_environment = job_summary[0].get('environment') if job_summary else None
     # print(recon_results)
-    result_notifier.notify(recon_results)
+    result_notifier.notify(recon_results, environment=batch_environment)
 
     # print(job_results)
     print(f"Total batch execution time: {total_duration}s")

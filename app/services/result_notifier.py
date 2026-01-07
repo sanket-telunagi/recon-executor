@@ -3,7 +3,7 @@ from decimal import Decimal
 from datetime import datetime
 import os
 from notification_service import NotificationClient, EmailRequest, BackendError
-from config.settings import DISPLAY_COLUMNS, ENV
+from config.settings import DISPLAY_COLUMNS
 
 def format_data_value(value):
     """Helper to make raw data look nice in HTML"""
@@ -86,15 +86,27 @@ def generate_dq_email(records):
     return html_output
 
 
-def notify(results) :
-
+def notify(results, environment=None) :
+    """
+    Send notification email with recon results.
+    
+    Args:
+        results: List of recon result dictionaries
+        environment: Target environment name (e.g., 'E1', 'E2', 'E3')
+    """
     html_result = generate_dq_email(results)
+
+    # Build subject line with environment if provided
+    if environment:
+        subject = f"[{environment}] Bill Quality Recon Results"
+    else:
+        subject = "Bill Quality Recon Results"
 
     client = NotificationClient()
     email = EmailRequest(
         to_recipients=["sankette@amdocs.com", "harshda@amdocs.com","shivpatk@amdocs.com"],
         cc_recipients=["sankette@amdocs.com"],
-        subject=f"{ENV} Bill Quality Recon results",
+        subject=subject,
         body=html_result,
         # attachment_path=attachment_path
     )
